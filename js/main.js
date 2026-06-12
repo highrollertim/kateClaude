@@ -14,6 +14,7 @@
     win: document.getElementById('overlay-win'),
   };
   const finalScoreEl = document.getElementById('finalScore');
+  const finalDistanceEl = document.getElementById('finalDistance');
   const bestScoreEl = document.getElementById('bestScore');
   const winMessageEl = document.getElementById('winMessage');
   const muteBtn = document.getElementById('muteBtn');
@@ -128,6 +129,7 @@
         if (window.Speech) Speech.stop();
         writeBest(world.score);
         finalScoreEl.textContent = '$' + world.score.toLocaleString('en-US');
+        finalDistanceEl.textContent = 'Distance: ' + Math.round(world.distance / 10) + ' m';
         bestScoreEl.textContent = 'Best: $' + readBest().toLocaleString('en-US');
         state = 'gameover';
         // locks must outlast the overlay reveal delays below (700>650, 1200>900)
