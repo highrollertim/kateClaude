@@ -9,6 +9,9 @@
     "I'm not sure, AI art is not really art",
     "Actually, I don't really like money",
     "No, I want to make games like it's 2005!",
+    "I don't know, can Claude make me Korean corn cheese?",
+    "AI is just a fad, it'll go away soon I'm sure",
+    "It's giving delulu, no cap. I am gonna stand on business while AI lives rent free in everyone else's head",
   ];
 
   const synth = root.speechSynthesis || null;
