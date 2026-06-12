@@ -13,6 +13,7 @@
     { bass: 43.65, notes: [261.63, 349.23, 440.00, 523.25] },
   ];
   const ARP = [0, 1, 2, 3, 2, 1, 2, 3];    // chord-note index per eighth note
+  const MUSIC_LEVEL = 0.9;
 
   let ctx = null;
   let master = null, musicBus = null, sfxBus = null;
@@ -32,7 +33,7 @@
     master.gain.value = muted ? 0 : 1;
     master.connect(ctx.destination);
     musicBus = ctx.createGain();
-    musicBus.gain.value = 0.9;
+    musicBus.gain.value = MUSIC_LEVEL;
     musicBus.connect(master);
     sfxBus = ctx.createGain();
     sfxBus.gain.value = 0.9;
@@ -109,6 +110,12 @@
   }
 
   function tick() {
+    if (nextTime < ctx.currentTime) {
+      // tab was throttled; skip the missed steps instead of bursting them
+      const behind = Math.ceil((ctx.currentTime - nextTime) / STEP);
+      step += behind;
+      nextTime += behind * STEP;
+    }
     while (nextTime < ctx.currentTime + 0.18) {
       scheduleStep(step, nextTime);
       step++;
@@ -122,7 +129,7 @@
       if (!ctx) return;
       if (ctx.state === 'suspended') ctx.resume();
       musicBus.gain.cancelScheduledValues(ctx.currentTime);
-      musicBus.gain.setValueAtTime(0.9, ctx.currentTime);
+      musicBus.gain.setValueAtTime(MUSIC_LEVEL, ctx.currentTime);
       if (!musicOn) {
         musicOn = true;
         step = 0;
@@ -139,7 +146,7 @@
     duck(on) {
       if (!ctx) return;
       musicBus.gain.cancelScheduledValues(ctx.currentTime);
-      musicBus.gain.setTargetAtTime(on ? 0.3 : 0.9, ctx.currentTime, 0.08);
+      musicBus.gain.setTargetAtTime(on ? 0.3 : MUSIC_LEVEL, ctx.currentTime, 0.08);
     },
     setMuted(m) {
       muted = m;
@@ -158,7 +165,7 @@
     },
     die() {
       if (!ctx) return;
-      this.stopMusic();
+      AudioEngine.stopMusic();
       const t = ctx.currentTime;
       noise({ t, dur: 0.25, gain: 0.4, dest: sfxBus, filterType: 'lowpass', freq: 500 });
       [392, 329.63, 261.63, 196].forEach((f, i) => {
@@ -167,7 +174,7 @@
     },
     win() {
       if (!ctx) return;
-      this.stopMusic();
+      AudioEngine.stopMusic();
       const t = ctx.currentTime;
       const NOTES = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
       NOTES.forEach((f, i) => {
