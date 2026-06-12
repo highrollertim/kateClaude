@@ -20,6 +20,7 @@ body {
   text-align: center;
   color: #5b2d0e;
   background: rgba(255, 243, 233, 0.55);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   transition: opacity 0.3s;
 }

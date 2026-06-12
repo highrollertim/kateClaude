@@ -15,14 +15,14 @@
   <p class="hint">Press <kbd>Space</kbd> to start &middot; <kbd>Space</kbd> to jump</p>
 </div>
 
-<div id="overlay-gameover" class="overlay hidden">
+<div id="overlay-gameover" class="overlay hidden" aria-hidden="true">
   <h1>Ouch.</h1>
   <p id="finalScore" class="big"></p>
   <p id="bestScore" class="tagline"></p>
   <p class="hint">Press <kbd>Space</kbd> to try again</p>
 </div>
 
-<div id="overlay-win" class="overlay hidden">
+<div id="overlay-win" class="overlay hidden" aria-hidden="true">
   <div id="winMascot">
     <svg viewBox="0 0 220 170" role="img" aria-label="Claude mascot celebrating">
       <defs>
@@ -60,7 +60,7 @@
   <p class="hint">Press <kbd>Space</kbd> to run it back</p>
 </div>
 
-<button id="muteBtn" title="Mute">&#x1F50A;</button>
+<button id="muteBtn" type="button" title="Mute">&#x1F50A;</button>
 
 <script src="js/world.js"></script>
 <script src="js/art.js"></script>
