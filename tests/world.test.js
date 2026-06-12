@@ -116,6 +116,35 @@ for (let i = 0; i < 60 * 400; i++) {
 }
 ok(smokeOk, '400s run: speed capped, no NaN drift');
 
+// --- fairness bot sim ----------------------------------------------------------
+// A simple reaction bot: jumps when the nearest obstacle is < 0.35s away.
+// If it ever dies, spawning produced an unfair pattern at that viewport width.
+function botRun(seed, viewW) {
+  const wb = World.createWorld({ seed, goal: Infinity });
+  for (let i = 0; i < 60 * 120; i++) {
+    let press = false;
+    if (wb.player.onGround) {
+      const px = wb.distance + World.PLAYER_X;
+      for (const o of wb.obstacles) {
+        const closing = wb.speed - (o.vx || 0);
+        const tta = (o.x - px) / closing;
+        if (tta > 0 && tta < 0.35) { press = true; break; }
+      }
+    }
+    World.update(wb, 1 / 60, input({ jumpPressed: press, jumpHeld: press }), viewW);
+    if (wb.status === 'dead') return false;
+  }
+  return true;
+}
+let survivals = 0;
+const BOT_RUNS = 40;
+for (let s = 0; s < BOT_RUNS; s++) {
+  if (botRun(1000 + s, 960)) survivals++;
+  if (botRun(2000 + s, 1800)) survivals++;
+}
+ok(survivals === BOT_RUNS * 2,
+  'reaction bot survives 120s at narrow and wide viewports (' + survivals + '/' + (BOT_RUNS * 2) + ')');
+
 // --- summary ----------------------------------------------------------------
 if (fails) { console.error(fails + ' test(s) failed'); process.exit(1); }
 console.log('All world tests passed.');

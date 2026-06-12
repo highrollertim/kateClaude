@@ -96,13 +96,17 @@
     while (world.nextObstacleX < world.distance + viewW + 300) {
       const type = OBSTACLE_KEYS[Math.floor(world.rng() * OBSTACLE_KEYS.length)];
       const def = OBSTACLES[type];
+      if (type === 'roller') {
+        // a roller closes ~130px/s of the gap ahead of it during its approach;
+        // pad its spawn position so the encounter-time gap stays clearable
+        world.nextObstacleX += 130 * (world.nextObstacleX - (world.distance + PLAYER_X)) / world.speed;
+      }
       world.obstacles.push({
         type, x: world.nextObstacleX, y: GROUND_Y - def.h,
         w: def.w, h: def.h, vx: def.vx || 0, roll: 0,
       });
       const gap = minObstacleGap(world.speed) * (1 + world.rng() * 1.3);
       world.nextObstacleX += def.w + gap;
-      if (type === 'roller') world.nextObstacleX += 280; // rollers close distance on their own
     }
   }
 
@@ -227,25 +231,27 @@
         world.status = 'dead';
         p.vy = -420;                       // bounce into the tumble
         world.events.push('die');
-        return;
+        break;
       }
     }
 
-    for (const t of world.tokens) {
-      if (!t.collected && aabbOverlap(pb, tokenBox(t))) {
-        t.collected = true;
-        world.score += TOKEN_VALUE;
-        world.events.push('pickup');
-        spawnSparkle(world, t.x, t.y);
-        world.popups.push({ x: t.x, y: t.y - 22, life: 1 });
-        if (world.score >= world.goal) {
-          world.status = 'won';
-          world.events.push('win');
-          return;
+    if (world.status === 'running') {
+      for (const t of world.tokens) {
+        if (!t.collected && aabbOverlap(pb, tokenBox(t))) {
+          t.collected = true;
+          world.score += TOKEN_VALUE;
+          world.events.push('pickup');
+          spawnSparkle(world, t.x, t.y);
+          world.popups.push({ x: t.x, y: t.y - 22, life: 1 });
+          if (world.score >= world.goal) {
+            world.status = 'won';
+            world.events.push('win');
+            break;
+          }
         }
       }
+      world.tokens = world.tokens.filter(t => !t.collected);
     }
-    world.tokens = world.tokens.filter(t => !t.collected);
 
     updateParticles(world, dt);
   }
