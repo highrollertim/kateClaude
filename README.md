@@ -17,6 +17,6 @@ Dev shortcut: `?goal=3000` in the URL lowers the win goal for quick testing.
 
 - `js/world.js` — pure game logic (node-testable: `node tests/world.test.js`)
 - `js/art.js` — all canvas rendering
-- `js/audio.js` — procedural music + SFX
+- `js/audio.js` — procedural music + SFX, new tune each run (`node tests/audio.test.js`)
 - `js/speech.js` — voice lines
 - `js/main.js` — loop, input, state machine (win message constant lives here)

@@ -2,18 +2,63 @@
 (function (root) {
   'use strict';
 
-  const TEMPO = 125;
-  const STEP = 60 / TEMPO / 4;            // 16th-note duration in seconds
   const BAR = 16;                          // steps per bar
-  // C — G — Am — F, one bar each
-  const PROG = [
-    { bass: 65.41, notes: [261.63, 329.63, 392.00, 523.25] },
-    { bass: 49.00, notes: [246.94, 293.66, 392.00, 493.88] },
-    { bass: 55.00, notes: [261.63, 329.63, 440.00, 523.25] },
-    { bass: 43.65, notes: [261.63, 349.23, 440.00, 523.25] },
-  ];
-  const ARP = [0, 1, 2, 3, 2, 1, 2, 3];    // chord-note index per eighth note
   const MUSIC_LEVEL = 0.9;
+
+  // --- per-run song generation ----------------------------------------------
+  const SCALE = [0, 2, 4, 5, 7, 9, 11];    // major scale, semitones from tonic
+  // four-chord loops as major scale degrees (0-based: 0=I, 4=V, 5=vi…)
+  const PROGRESSIONS = [
+    [0, 4, 5, 3],  // I V vi IV
+    [0, 5, 3, 4],  // I vi IV V
+    [5, 3, 0, 4],  // vi IV I V
+    [0, 3, 5, 4],  // I IV vi V
+    [0, 2, 5, 3],  // I iii vi IV
+    [5, 4, 3, 4],  // vi V IV V
+    [0, 4, 3, 4],  // I V IV V
+  ];
+  // 8-slot indices into a chord's 4-note voicing, one per eighth note
+  const ARP_PATTERNS = [
+    [0, 1, 2, 3, 0, 1, 2, 3],  // up
+    [3, 2, 1, 0, 3, 2, 1, 0],  // down
+    [0, 1, 2, 3, 2, 1, 2, 3],  // up-down
+    [0, 2, 1, 3, 0, 2, 1, 3],  // broken thirds
+    [0, 3, 0, 2, 0, 3, 1, 3],  // pedal-bounce
+  ];
+
+  function midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  // chord on a major-scale degree, transposed by `key` semitones; tonic = C4
+  function chordSpec(degree, key) {
+    const tonic = 60 + key;                // MIDI: C4 = 60
+    const stepOf = (d) => tonic + SCALE[d % 7] + 12 * Math.floor(d / 7);
+    const root = stepOf(degree);
+    return {
+      bass: midiToFreq(root - 24),
+      notes: [root, stepOf(degree + 2), stepOf(degree + 4), root + 12].map(midiToFreq),
+    };
+  }
+
+  function buildSong() {
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const tempo = 112 + Math.floor(Math.random() * 29);   // 112–140 BPM
+    const key = Math.floor(Math.random() * 12);
+    return {
+      tempo,
+      step: 60 / tempo / 4,                               // 16th-note seconds
+      chords: pick(PROGRESSIONS).map(d => chordSpec(d, key)),
+      arp: pick(ARP_PATTERNS),
+      lead: Math.random() < 0.5
+        ? { type: 'square', cutoff: 2400 }
+        : { type: 'sawtooth', cutoff: 1800 },
+      bassOctaves: Math.random() < 0.5,
+      hatSixteenths: Math.random() < 0.4,
+    };
+  }
+
+  let song = buildSong();                  // replaced on every music (re)start
 
   let ctx = null;
   let master = null, musicBus = null, sfxBus = null;
@@ -87,7 +132,7 @@
   }
 
   function scheduleStep(s, t) {
-    const chord = PROG[Math.floor(s / BAR) % PROG.length];
+    const chord = song.chords[Math.floor(s / BAR) % song.chords.length];
     const inBar = s % BAR;
 
     if (inBar % 4 === 0) {           // kick on every beat
@@ -96,34 +141,35 @@
     if (inBar === 4 || inBar === 12) { // snare on 2 & 4
       noise({ t, dur: 0.12, gain: 0.22, dest: musicBus, filterType: 'bandpass', freq: 1900 });
     }
-    if (inBar % 2 === 0) {           // hats on eighths, accents off-beat
+    if (song.hatSixteenths || inBar % 2 === 0) {  // hats: eighths or sixteenths
       noise({ t, dur: 0.035, gain: inBar % 4 === 2 ? 0.1 : 0.055, dest: musicBus, filterType: 'highpass', freq: 6500 });
     }
-    if (inBar % 2 === 0) {           // bass eighths with octave bounce
-      const oct = (inBar % 8 === 4) ? 2 : 1;
-      tone({ freq: chord.bass * oct, type: 'triangle', t, dur: STEP * 1.8, gain: 0.34, dest: musicBus });
+    if (inBar % 2 === 0) {           // bass eighths, optional octave bounce
+      const oct = (song.bassOctaves && inBar % 8 === 4) ? 2 : 1;
+      tone({ freq: chord.bass * oct, type: 'triangle', t, dur: song.step * 1.8, gain: 0.34, dest: musicBus });
     }
     if (inBar % 2 === 0) {           // arp lead on eighths
-      const n = chord.notes[ARP[(inBar / 2) % ARP.length]];
-      tone({ freq: n, type: 'square', t, dur: STEP * 1.6, gain: 0.07, dest: musicBus, cutoff: 2400 });
+      const n = chord.notes[song.arp[(inBar / 2) % song.arp.length]];
+      tone({ freq: n, type: song.lead.type, t, dur: song.step * 1.6, gain: 0.07, dest: musicBus, cutoff: song.lead.cutoff });
     }
   }
 
   function tick() {
     if (nextTime < ctx.currentTime) {
       // tab was throttled; skip the missed steps instead of bursting them
-      const behind = Math.ceil((ctx.currentTime - nextTime) / STEP);
+      const behind = Math.ceil((ctx.currentTime - nextTime) / song.step);
       step += behind;
-      nextTime += behind * STEP;
+      nextTime += behind * song.step;
     }
     while (nextTime < ctx.currentTime + 0.18) {
       scheduleStep(step, nextTime);
       step++;
-      nextTime += STEP;
+      nextTime += song.step;
     }
   }
 
   const AudioEngine = {
+    buildSong,
     start() {
       ensureCtx();
       if (!ctx) return;
@@ -132,6 +178,7 @@
       musicBus.gain.setValueAtTime(MUSIC_LEVEL, ctx.currentTime);
       if (!musicOn) {
         musicOn = true;
+        song = buildSong();              // new tune every run
         step = 0;
         nextTime = ctx.currentTime + 0.06;
         timer = setInterval(tick, 30);
@@ -184,5 +231,6 @@
     },
   };
 
-  root.AudioEngine = AudioEngine;
-})(window);
+  if (typeof module !== 'undefined' && module.exports) module.exports = AudioEngine;
+  else root.AudioEngine = AudioEngine;
+})(typeof window !== 'undefined' ? window : globalThis);
