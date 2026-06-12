@@ -100,6 +100,8 @@
     action();
   });
   window.addEventListener('pointerup', () => { input.jumpHeld = false; });
+  window.addEventListener('pointercancel', () => { input.jumpHeld = false; });
+  window.addEventListener('blur', () => { input.jumpHeld = false; });
 
   if (window.Speech && window.AudioEngine) {
     Speech.onDuck = (on) => AudioEngine.duck(on);
@@ -110,6 +112,8 @@
     if (window.AudioEngine) AudioEngine.setMuted(m);
     if (window.Speech) Speech.setMuted(m);
     muteBtn.textContent = m ? '\u{1F507}' : '\u{1F50A}';
+    muteBtn.setAttribute('aria-pressed', String(m));
+    muteBtn.title = m ? 'Unmute' : 'Mute';
   });
 
   function handleEvents(events) {
@@ -126,6 +130,7 @@
         finalScoreEl.textContent = '$' + world.score.toLocaleString('en-US');
         bestScoreEl.textContent = 'Best: $' + readBest().toLocaleString('en-US');
         state = 'gameover';
+        // locks must outlast the overlay reveal delays below (700>650, 1200>900)
         restartLockUntil = performance.now() + 700;
         // let the tumble read before the overlay drops in
         setTimeout(() => { if (state === 'gameover') show('gameover'); }, 650);

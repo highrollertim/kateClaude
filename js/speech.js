@@ -16,6 +16,7 @@
   let running = false;
   let muted = false;
   let bag = [];
+  let current = null;
 
   function pickVoice() {
     const voices = synth.getVoices().filter(v => /^en/i.test(v.lang));
@@ -48,6 +49,7 @@
       return;
     }
     const u = new SpeechSynthesisUtterance(nextLine());
+    current = u;
     const v = pickVoice();
     if (v) u.voice = v;
     u.rate = 1.0;
@@ -55,6 +57,7 @@
     u.volume = 1.0;
     u.onstart = () => { if (Speech.onDuck) Speech.onDuck(true); };
     const done = () => {
+      current = null;
       if (Speech.onDuck) Speech.onDuck(false);
       if (running) schedule(12000 + Math.random() * 6000);
     };
@@ -73,6 +76,7 @@
     stop() {
       running = false;
       clearTimeout(timer);
+      current = null;
       if (synth) synth.cancel();
       if (Speech.onDuck) Speech.onDuck(false);
     },

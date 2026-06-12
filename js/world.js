@@ -124,7 +124,7 @@
         world.tokens.push({ kind, x, y: baseY + arc, bobSeed: world.rng() * Math.PI * 2 });
         x += 58;
       }
-      world.nextTokenX = x + 420 + world.rng() * 480;
+      world.nextTokenX = x + 650 + world.rng() * 600;
     }
   }
 
