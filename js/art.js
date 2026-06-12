@@ -9,6 +9,7 @@
         BOOT = '#2E2A33', EYE = '#3E5C50', METAL = '#C9CDD3', CHOKER = '#7A2B33';
 
   function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -55,7 +56,7 @@
     sky.addColorStop(0.65, '#FBD9BC');
     sky.addColorStop(1, '#F6C39A');
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, viewW, H);
+    ctx.fillRect(-12, -12, viewW + 24, H + 24);
 
     const sunX = viewW * 0.8, sunY = 84;
     const halo = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 90);
@@ -113,7 +114,7 @@
     g.addColorStop(0, '#C9763F');
     g.addColorStop(1, '#B5662F');
     ctx.fillStyle = g;
-    ctx.fillRect(0, GY, viewW, H - GY);
+    ctx.fillRect(-12, GY, viewW + 24, H - GY + 12);
 
     ctx.strokeStyle = 'rgba(163,90,40,0.55)';
     ctx.lineWidth = 3;
@@ -454,11 +455,12 @@
     }
     ctx.save();
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
     ctx.font = '700 17px "Trebuchet MS", sans-serif';
     for (const u of world.popups) {
       ctx.globalAlpha = Math.max(0, u.life);
       ctx.fillStyle = '#7A3D12';
-      ctx.fillText('+$1,000', u.x - camX, u.y);
+      ctx.fillText('+$' + World.TOKEN_VALUE.toLocaleString('en-US'), u.x - camX, u.y);
     }
     ctx.restore();
   }
@@ -522,7 +524,7 @@
     const pose = world.status === 'dead' ? 'dead'
       : world.status === 'won' ? 'idle'
       : p.onGround ? 'run' : 'jump';
-    const squash = (p.onGround && p.landTimer > 0) ? p.landTimer : 0;
+    const squash = (world.status === 'running' && p.onGround && p.landTimer > 0) ? p.landTimer : 0;
     drawKate(ctx, p.x, p.y, p.runPhase, pose, world.deathTimer, squash);
 
     drawParticles(ctx, world, camX);
