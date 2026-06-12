@@ -35,8 +35,10 @@
     const tonic = 60 + key;                // MIDI: C4 = 60
     const stepOf = (d) => tonic + SCALE[d % 7] + 12 * Math.floor(d / 7);
     const root = stepOf(degree);
+    let bassMidi = root - 24;
+    while (bassMidi > 48) bassMidi -= 12;     // fold into ~G1–C3 so every roll keeps low end
     return {
-      bass: midiToFreq(root - 24),
+      bass: midiToFreq(bassMidi),
       notes: [root, stepOf(degree + 2), stepOf(degree + 4), root + 12].map(midiToFreq),
     };
   }

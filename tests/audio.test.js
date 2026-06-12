@@ -29,6 +29,15 @@ for (let i = 0; i < 1000; i++) {
         freqs.some(f => !Number.isFinite(f) || f < 20 || f > 8000)) {
       PROBLEMS.push('bad chord frequencies: ' + JSON.stringify(c)); break;
     }
+    const semis = c.notes.map(f => Math.round(12 * Math.log2(f / c.notes[0])));
+    const third = semis[1], fifth = semis[2], oct = semis[3];
+    if (!((third === 3 || third === 4) && fifth === 7 && oct === 12)) {
+      PROBLEMS.push('bad chord intervals: ' + JSON.stringify(semis)); break;
+    }
+    const bassSemis = Math.round(12 * Math.log2(c.notes[0] / c.bass));
+    if (bassSemis % 12 !== 0 || c.bass > 135) {
+      PROBLEMS.push('bass not a sub-octave of root or above ~C3: ' + c.bass.toFixed(1)); break;
+    }
   }
   if (!(Array.isArray(s.arp) && s.arp.length === 8 &&
         s.arp.every(ix => Number.isInteger(ix) && ix >= 0 && ix < 4))) {
